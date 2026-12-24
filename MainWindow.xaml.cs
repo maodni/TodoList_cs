@@ -16,10 +16,8 @@ namespace Test1;
 /// </summary>
 public partial class MainWindow : Window
 {
-    public MainWindow(UserViewModel vm)
+    public MainWindow()
     {
         InitializeComponent();
-        // DataContext = new UserViewModel { Name = "123" };
-        DataContext = vm;
     }
 }

@@ -7,11 +7,39 @@
     <Window.DataContext>
         <test1:UserViewModel />
     </Window.DataContext>
-    <DockPanel>
-        <StackPanel VerticalAlignment="Top" Orientation="Horizontal">
-            <TextBox Width="250" VerticalAlignment="Stretch" Text="{Binding Name,UpdateSourceTrigger=PropertyChanged,FallbackValue='(null)'}"></TextBox>
-            <TextBlock Text="{Binding Name}"></TextBlock>
+
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="ToDo" VerticalAlignment="Center" Margin="0,10,0,10" HorizontalAlignment="Center"></TextBlock>
         </StackPanel>
+        <StackPanel DockPanel.Dock="Top" VerticalAlignment="Top" Orientation="Horizontal">
+            <TextBox Width="250" VerticalAlignment="Stretch" Text="{Binding NewTodoText,UpdateSourceTrigger=PropertyChanged,FallbackValue='(null)'}"></TextBox>
+            <ComboBox Width="100" Margin="10,0,0,0" ItemsSource="">
+                <ComboBoxItem Content="day"></ComboBoxItem>
+
+            </ComboBox>
+            <Button Content="Add" Margin="20,0,0,0"></Button>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Margin="0,10,0,0" Text="123" Foreground="Black"></TextBlock>
+        <ListBox x:Name="TodoList" ItemsSource="{}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Margin="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"></ColumnDefinition>
+                            <ColumnDefinition Width="*"></ColumnDefinition>
+                            <ColumnDefinition Width="Auto"></ColumnDefinition>
+                            <ColumnDefinition Width="Auto"></ColumnDefinition>
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Grid.Column="0" Margin="0,0,0,0" IsChecked="{Binding IsDone,Mode=TwoWay}"></CheckBox>
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding PlanType,Mode=OneWay}"></TextBlock>
+                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Title,Mode=OneWay}"></TextBlock>
+                        <Button Grid.Column="3" Content="Delete"></Button>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
     </DockPanel>
+
 
 </Window>
