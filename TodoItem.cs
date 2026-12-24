@@ -29,23 +29,70 @@ public abstract class ObservableObject : INotifyPropertyChanged
 public sealed class UserViewModel : ObservableObject
 {
     private string _newTodoText = "";
+    public ObservableCollection<TodoItem> Todos { get; } = new();
+    public List<EPlanType> PlanTypes { get; set; } = new();
+    private EPlanType _selectedPlanType = EPlanType.day;
+
+    public EPlanType SelectedPlanType
+    {
+        get => _selectedPlanType;
+        set { SetProperty(ref _selectedPlanType, value); }
+    }
 
     public ICommand AddCommand { get; }
     public ICommand DeleteCommand { get; }
 
     public UserViewModel()
     {
-        AddCommand = new RelayCommand(addTodo, () => !string.IsNullOrWhiteSpace(NewTodoText));
+        PlanTypes.Add(EPlanType.day);
+        PlanTypes.Add(EPlanType.month);
+        PlanTypes.Add(EPlanType.week);
+        PlanTypes.Add(EPlanType.year);
+        AddCommand = new RelayCommand(AddTodo, () => !string.IsNullOrWhiteSpace(NewTodoText));
         DeleteCommand = new RelayCommand(p =>
         {
             if (p is TodoItem item) Todos.Remove(item);
         });
+        Todos.CollectionChanged += OnTodosChanged;
+    }
+
+    private void AddTodo()
+    {
+        string title = NewTodoText.Trim();
+        Todos.Add(new TodoItem { Title = title, PlanType = SelectedPlanType, StartTime = DateTime.UtcNow.ToString("yyyy-MM-dd") });
+        NewTodoText = "";
     }
 
     public string NewTodoText
     {
         get => _newTodoText;
-        set { SetProperty(ref _newTodoText, value); }
+        set
+        {
+            SetProperty(ref _newTodoText, value);
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    public string StatusText => $"共{Todos.Count} 项,已完成 {Todos.Count(t => t.Done)} 项";
+
+    // 订阅/退订每个条目的 PropertyChanged，并在列表增删时通知 StatusText
+    private void OnTodosChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.NewItems is not null)
+            foreach (TodoItem item in e.NewItems)
+                item.PropertyChanged += OnTodoPropertyChanged;
+
+        if (e.OldItems is not null)
+            foreach (TodoItem item in e.OldItems)
+                item.PropertyChanged -= OnTodoPropertyChanged;
+
+        OnPropertyChanged(nameof(StatusText));
+    }
+
+    private void OnTodoPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TodoItem.Done))
+            OnPropertyChanged(nameof(StatusText));
     }
 }
 
@@ -116,5 +163,20 @@ public sealed class TodoItem : ObservableObject
     {
         get => _planType;
         set { SetProperty(ref _planType, value); }
+    }
+
+    private string _startTime = "";
+    private string? _doneTime = "";
+
+    public string StartTime
+    {
+        get => _startTime;
+        set { SetProperty(ref _startTime, value); }
+    }
+
+    public string? DoneTime
+    {
+        get => _doneTime;
+        set { SetProperty(ref _doneTime, value); }
     }
 }
