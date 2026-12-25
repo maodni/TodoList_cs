@@ -154,7 +154,18 @@ public sealed class TodoItem : ObservableObject
     public bool Done
     {
         get => _done;
-        set { SetProperty(ref _done, value); }
+        set
+        {
+            SetProperty(ref _done, value);
+            if (value.Equals(true))
+            {
+                DoneTime = DateTime.UtcNow.ToString("yyyy-MM-dd");
+            }
+            else
+            {
+                DoneTime = "";
+            }
+        }
     }
 
     private EPlanType _planType;
