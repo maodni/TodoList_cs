@@ -2,7 +2,10 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 
@@ -52,8 +55,10 @@ public sealed class UserViewModel : ObservableObject
         DeleteCommand = new RelayCommand(p =>
         {
             if (p is TodoItem item) Todos.Remove(item);
+            SaveToFile();
         });
         Todos.CollectionChanged += OnTodosChanged;
+        LoadDataFromFile();
     }
 
     private void AddTodo()
@@ -61,6 +66,7 @@ public sealed class UserViewModel : ObservableObject
         string title = NewTodoText.Trim();
         Todos.Add(new TodoItem { Title = title, PlanType = SelectedPlanType, StartTime = DateTime.UtcNow.ToString("yyyy-MM-dd") });
         NewTodoText = "";
+        SaveToFile();
     }
 
     public string NewTodoText
@@ -87,12 +93,59 @@ public sealed class UserViewModel : ObservableObject
                 item.PropertyChanged -= OnTodoPropertyChanged;
 
         OnPropertyChanged(nameof(StatusText));
+        SaveToFile();
     }
 
     private void OnTodoPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(TodoItem.Done))
+        {
             OnPropertyChanged(nameof(StatusText));
+            SaveToFile();
+        }
+    }
+
+    private async void SaveToFile()
+    {
+        string path = "./data.txt";
+
+
+        string? dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        if (!File.Exists(path))
+        {
+            using FileStream fs = File.Create(path);
+            fs.Close();
+        }
+
+        if (File.Exists(path))
+        {
+            string str = JsonSerializer.Serialize(Todos);
+            await File.WriteAllTextAsync(path, str, Encoding.UTF8);
+        }
+    }
+
+    private void LoadDataFromFile()
+    {
+        string path = "./data.txt";
+        if (!File.Exists(path))
+        {
+            using FileStream fs = File.Create(path);
+            fs.Close();
+        }
+
+        string content = File.ReadAllText("./data.txt", Encoding.UTF8);
+        if (string.IsNullOrWhiteSpace(content)) return;
+        ObservableCollection<TodoItem>? List = JsonSerializer.Deserialize<ObservableCollection<TodoItem>>(content);
+        if (List is null) return;
+        foreach (var item in List)
+        {
+            Todos.Add(item);
+        }
     }
 }
 
@@ -156,7 +209,6 @@ public sealed class TodoItem : ObservableObject
         get => _done;
         set
         {
-            SetProperty(ref _done, value);
             if (value.Equals(true))
             {
                 DoneTime = DateTime.UtcNow.ToString("yyyy-MM-dd");
@@ -165,6 +217,8 @@ public sealed class TodoItem : ObservableObject
             {
                 DoneTime = "";
             }
+
+            SetProperty(ref _done, value);
         }
     }
 
